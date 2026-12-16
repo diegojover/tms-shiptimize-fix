@@ -21,13 +21,14 @@ namespace {
     class TestItem { public function get_product() { return new TestProduct(); } }
     class TestOrder {
         public $billing = ''; public $shipping = ''; public $regions = array(); public $saved = 0; public $physical = true;
+        public $shippingCountry = 'GB'; public $billingCountry = 'PT';
         public function get_items() { return $this->physical ? array(new TestItem()) : array(); }
         public function get_billing_phone($context = '') { return $this->billing; }
         public function get_shipping_phone($context = '') { return $this->shipping; }
         public function set_billing_phone($value) { $this->billing = $value; }
         public function set_shipping_phone($value) { $this->shipping = $value; }
-        public function get_shipping_country($context = '') { return 'GB'; }
-        public function get_billing_country($context = '') { return 'PT'; }
+        public function get_shipping_country($context = '') { return $this->shippingCountry; }
+        public function get_billing_country($context = '') { return $this->billingCountry; }
         public function save() { ++$this->saved; }
     }
     require __DIR__ . '/../tms-shiptimize-fix/tms-shiptimize-fix.php';
@@ -82,5 +83,30 @@ namespace {
     check(TMS_Shiptimize_Fix::export_postcode('WV6 9PQ', new TestOrder()), 'WV6 9PQ', 'Outside adapter unchanged');
     check($adapter->phone('0044 7400 123456'), '+447400123456', 'Shiptimize phone');
     check(TMS_Shiptimize_Fix::export_phone('0044 7400 123456'), '0044 7400 123456', 'Outside adapter phone unchanged');
+    $irishOrder = new TestOrder(); $irishOrder->shippingCountry = 'IE';
+    foreach (array(
+        array('a65 f4e2', 'A65F4E2'),
+        array(' A65  F4E2 ', 'A65F4E2'),
+        array("A65\u{00A0}F4E2", 'A65F4E2'),
+        array("A65\tF4E2", 'A65F4E2'),
+        array('d6w pv38', 'D6WPV38'),
+        array('D02 X285', 'D02X285'),
+        array('A65F4E2', 'A65F4E2'),
+        array('D6W', 'D6W'),
+        array('A65 F4E', 'A65 F4E'),
+        array('A65 F4E22', 'A65 F4E22'),
+        array('A65 F4O2', 'A65 F4O2'),
+        array('SW1A 1AA', 'SW1A 1AA'),
+        array('', ''),
+    ) as $case) {
+        check($adapter->postcode($case[0], $irishOrder), $case[1], 'IE postcode ' . $case[0]);
+    }
+    check(TMS_Shiptimize_Fix::export_postcode('a65 f4e2', $irishOrder), 'a65 f4e2', 'IE stored display untouched');
+    $irishOrder->shippingCountry = ''; $irishOrder->billingCountry = 'IE';
+    check($adapter->postcode('A65 F4E2', $irishOrder), 'A65F4E2', 'IE billing fallback');
+    $portugalOrder = new TestOrder(); $portugalOrder->shippingCountry = 'PT';
+    check($adapter->postcode('1000-001', $portugalOrder), '1000-001', 'PT postcode unchanged');
+    check($adapter->postcode('BT1 1AA', new TestOrder()), 'BT11AA', 'Northern Ireland uses GB format');
+    check(TMS_Shiptimize_Fix::parse_phone('087 123 4567', 'IE'), '+353871234567', 'Irish local phone');
     echo "PASS: $count assertions\n";
 }

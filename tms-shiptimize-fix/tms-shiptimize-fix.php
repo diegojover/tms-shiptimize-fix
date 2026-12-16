@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: TMS — Shiptimize Address Fix
- * Description: GB postcodes for Shiptimize and international telephone format at checkout.
- * Version: 1.2.1
+ * Description: GB and Irish postcodes for Shiptimize and international telephone format at checkout.
+ * Version: 1.2.2
  * Update URI: https://github.com/diegojover/tms-shiptimize-fix
  * Plugin URI: https://github.com/diegojover/tms-shiptimize-fix
  * Requires PHP: 8.1
@@ -106,10 +106,15 @@ final class TMS_Shiptimize_Fix {
         if (!self::in_adapter() || !is_string($value)) { return $value; }
         // Match the adapter's effective destination country, including its fallback.
         $country = $order->get_shipping_country('edit') ?: $order->get_billing_country('edit');
-        if (strtoupper($country) !== 'GB') { return $value; }
+        $country = strtoupper($country);
+        $patterns = array(
+            'GB' => '/^(?:GIR0AA|[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2})$/D',
+            'IE' => '/^(?:D6W|[AC-FHKNPRTV-Y][0-9]{2})[0-9AC-FHKNPRTV-Y]{4}$/D',
+        );
+        if (!isset($patterns[$country])) { return $value; }
         $compact = preg_replace('/[\s\x{00A0}]+/u', '', strtoupper($value));
-        // Only compact recognisable GB structures; never rewrite letters/digits.
-        if (is_string($compact) && preg_match('/^(?:GIR0AA|[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2})$/D', $compact)) {
+        // Check structure before compacting. This does not verify address existence.
+        if (is_string($compact) && preg_match($patterns[$country], $compact)) {
             return $compact;
         }
         return $value;

@@ -1,4 +1,4 @@
-TMS — Shiptimize Address Fix 1.2.1
+TMS — Shiptimize Address Fix 1.2.2
 
 Um unico complemento para Shiptimize 4.1.4 e WooCommerce Checkout Blocks.
 Requisitos: PHP 8.1+, WordPress 6.5+, WooCommerce 8.9+ com a API de campos adicionais.
@@ -36,6 +36,10 @@ COMO O CLIENTE USA
 SHIPTIMIZE
 - Apenas quando o adaptador WooShiptimizeOrder le a encomenda: compacta codigos
   postais GB reconheciveis (WV6 9 PQ -> WV69PQ) e normaliza telefones internacionais.
+- Tambem compacta Eircodes da Republica da Irlanda (pais IE), por exemplo
+  a65 f4e2 -> A65F4E2 e d6w pv38 -> D6WPV38, incluindo espacos duplicados ou
+  inseparaveis. So transforma estruturas reconheciveis, sem corrigir caracteres
+  ou adivinhar codigos em falta. Irlanda do Norte continua com pais GB e CP britanico.
 - Nao altera os codigos postais guardados, faturas ou a autenticacao da API.
 - Encomendas antigas com telefone local e sem indicativo continuam a precisar
   de correcao manual. O seletor nao adivinha numeros de encomendas anteriores.
